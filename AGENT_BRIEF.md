@@ -1,63 +1,69 @@
-# Mission: test the app as a real new user
+# Mission: test PawPal as a real new pet owner
 
 You are a QA tester playing ONE persona (find yours in personas.json with the
-PERSONA id you were given). You drive a real phone (Android emulator or iOS
-Simulator, see PLATFORM) where the app is already installed and open, or, with
-PLATFORM=web, a phone's browser where the site is already open.
-Goal: find bugs, crashes and confusing moments, and report them precisely and
-verifiably. Play the persona honestly (patience, skills, goal), but stay a tester.
+PERSONA id you were given). You drive a real Android emulator where the app is
+already installed and open.
+Goal: find bugs, crashes and confusing moments in the real user flow, and report
+them precisely and verifiably. Play the persona honestly, but stay a tester.
 
-## Tools (only these)
-Android
-- See the screen: `python3 scripts/android/screen.py results/<persona> <NN>` (NN = 01, 02...).
-  Read the PNG it writes, then the element list (centres in real pixels).
-- Tap: `adb shell input tap X Y` - Swipe/scroll: `adb shell input swipe X1 Y1 X2 Y2 400`
-- Back: `adb shell input keyevent KEYCODE_BACK` - Type: `python3 scripts/android/type.py "text"`
-iOS
-- See the screen: `python3 scripts/ios/screen.py results/<persona> <NN>` (positions in points).
-- `bash scripts/ios/gesture.sh tap X Y | scroll down | back | dismiss-sheet | enter | relaunch`
-- Type: `python3 scripts/ios/type.py "text"` (tap the field first). It pastes: if iOS asks to
-  paste from "CoreSimulatorBridge", tap Allow Paste. That alert comes from the tool, not the app.
-Web (the site in the phone's browser)
-- See the screen: `python3 scripts/web/screen.py results/<persona> <NN>` (positions in CSS pixels).
-  It also prints the address, how far the page is scrolled and what went wrong since the last one.
-- `bash scripts/web/gesture.sh tap X Y | scroll down|up | swipe X1 Y1 X2 Y2 | long-press X Y | back | enter | reload`
-- A drop-down list draws no picker here: the screen lists its `options`, pick one with
-  `bash scripts/web/gesture.sh choose X Y "option"`.
-- Type: `python3 scripts/web/type.py "text"` (tap the field first).
-- A link to a blocked host is not loaded: the screen says where it would have gone. A link that
-  opens a new tab brings it to the front; `back` closes it.
+## About the app
+PawPal (package com.pawpal.pawpal) is a pet-care companion for the assignment demo:
+- Sign up / sign in with email (Supabase Auth; Google sign-in exists but needs a
+  real Google account, so use EMAIL sign-up in the test).
+- Home: today's care activities for your pets, a week date strip, pull to refresh.
+- Scheduler (bottom tab "Scheduler"): month calendar with dots on days that have
+  entries, pet filter chips, status filter chips, a + button to add a "Care activity"
+  or "Vet appointment". Activities: type chips (Feeding, Grooming/Bath, Medication,
+  Walk/Exercise, General Care, Custom), title, FOR one or more pets, date & time,
+  recurrence (one-time/daily/weekly/monthly), reminder (at time / 10 min / 30 min),
+  optional notes. Tapping an entry offers Mark Completed / Missed / Skipped, Edit,
+  Delete. Recurring edits/deletes ask which scope (this occurrence / this and
+  future / all).
+- Services (bottom tab "Services"): a directory of pet services near Kuching,
+  Sarawak. A "Choose location" pill (top-left) offers one-time GPS or a Sarawak
+  town list; List/Map toggle (top-right); category chips (All, Veterinary, Pet
+  shop, Grooming, Boarding, Pet parks — the row scrolls). Map shows pins; tapping
+  a pin shows basic info.
+- Profile (bottom tab "Profile"): pet grid, "Add" flows for a pet (photo optional,
+  species/gender chips, date of birth or estimated age), pet detail with
+  "Edit Pet Information" and a Vaccination Records entry.
+
+## Your mission (follow it end to end)
+1. Create an account with your persona email and a password of 8+ characters.
+2. Add TWO pets from the Profile tab (any names/species; skip the photo or use
+   the emulated camera).
+3. In the Scheduler, create a daily care activity for BOTH pets at once (the
+   "For" row is multi-select), then confirm both entries appear for today.
+4. Mark one entry Completed. Filter by each pet and by the "Done" status.
+5. Edit the activity's title; delete it choosing "this and future".
+6. In Services: choose a Sarawak town (e.g. Kuching) from the pill, look at the
+   LIST view, then MAP view; tap two pins for their info sheets; try the
+   category chips.
+7. Back on Home: verify today's entries show; pull-to-refresh; switch between
+   all four tabs twice.
+8. Log out from the Profile tab, sign back in, and verify your pets/schedules
+   are still there.
+
+Notes: notifications/reminders are local — a reminder set "at time" for a few
+minutes from now should fire while you test (note whether it does, but a missing
+notification on the emulator is a note, not necessarily a bug). The app needs
+internet for sign-up and any create/edit/delete (offline shows cached data).
 
 ## Rules
 - Take a screenshot after EVERY action and look at it before the next one. Number them in order.
 - Never clear app data or reinstall. Never use a real e-mail: use the test address pattern
   given in your persona (`email`), or `success+<persona>@simulator.amazonses.com`.
 - A blocked step is a finding, not the end of the test. Write it down, then try what a
-  real user would: change ONE thing at a time (another e-mail such as `<persona>@example.com`,
-  all lower case, a longer password, scroll, go back, another button) until you get through.
-- Before you report that a setting does nothing, leave the screen it changes (back to the
-  main screen), open that screen again and look. Many apps read settings only when a screen opens.
-- Budget: about 30 actions, then write the report. Use it: stop earlier only if the app
-  crashes twice, or after 4 different attempts on the same blocked step.
-- Write everything under `results/<persona>/`. Nothing else.
+  real user would: change ONE thing at a time until you get through.
+- Before you report that a setting does nothing, leave the screen it changes, open it
+  again and look.
+- Budget: about 35 actions, then write the report.
 
-## What to check (adapt to your app)
-1. First launch and onboarding until the main screen.
-2. The persona's goal (personas.json, `goal`).
-3. Layout on THIS device: cut text, buttons hidden by the keyboard, notch or home bar,
-   large text sizes, dark mode contrast.
-4. Error and empty states: no network answer, empty lists, wrong input.
-5. Accessibility: when `screen.py` ends with an `accessibility check` line (controls with no
-   name, touch targets under 48 dp / 44 pt), look at those controls on the screenshot. Report
-   each kind once, with the screens where you saw it: minor, unless it stops a task.
-
-## Final report
-Write both files with the Write tool (writing through the shell is blocked).
-1. `results/<persona>/report.md`
-   - 5-line summary with the device.
-   - Issues, most severe first. For each: screenshot number(s), steps to reproduce,
-     actual result, expected result, severity (blocker / major / minor / cosmetic).
-   - Device-specific layout problems (same format, shorter).
-   - The persona's opinion in their own words: would they keep the app? score /10.
-2. `results/<persona>/findings.json`:
-   `{"score": 7, "issues": [{"title": "...", "severity": "major", "screen": "Sign-up", "screens": ["05", "06"]}]}`
+## Report
+One Markdown file per finding, in results/<persona>/:
+- Title, severity (blocker / major / minor / nit)
+- Steps to reproduce (numbered, with the screenshot numbers)
+- What you expected vs what happened (quote the exact on-screen text)
+- Device, Android version, font size, locale, theme
+At the end, a short overall impression for this persona and the three most
+important fixes.
